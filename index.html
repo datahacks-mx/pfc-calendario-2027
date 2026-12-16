@@ -34,6 +34,31 @@
 .ad-cta{display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:36px;padding:7px 11px;border:1px solid #c8dcf8;border-radius:8px;background:#fff;color:#1b5eb9;font-size:10px;font-weight:800;text-decoration:none}.ad-cta:hover{background:#e6f0ff}.ad-cta:focus-visible{outline:3px solid #86b4ff;outline-offset:2px}
 @media(max-width:350px){.ad-cta{padding:7px 8px;font-size:9px}}
 
+
+/* Ficha ampliada de eventos en colaboración */
+.event-action.details{background:var(--blue);border-color:var(--blue);color:#fff}
+.event-action.details:hover{background:#0c50b7}
+.event-dialog{width:min(680px,calc(100% - 28px));max-height:calc(100dvh - 28px);padding:0;border:0;border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 22px 75px #09172f66}
+.event-dialog::backdrop{background:rgba(10,22,42,.68)}
+.event-dialog-inner{display:flex;flex-direction:column;max-height:calc(100dvh - 28px)}
+.event-dialog-head{display:flex;align-items:flex-start;gap:14px;padding:20px 22px 16px;border-bottom:1px solid var(--line)}
+.event-dialog-head-copy{flex:1;min-width:0}
+.event-dialog-kicker{color:#2863ad;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.event-dialog-title{margin:5px 0;font-size:clamp(17px,3vw,22px);line-height:1.3;overflow-wrap:anywhere}
+.event-dialog-meta{margin:0;color:var(--muted);font-size:11px;line-height:1.5}
+.event-dialog-close{display:grid;place-items:center;width:40px;height:40px;flex:none;padding:0;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:24px;line-height:1}
+.event-dialog-close:hover{background:#f3f7fd}
+.event-dialog-close:focus-visible,.event-dialog a:focus-visible{outline:3px solid #86b4ff;outline-offset:2px}
+.event-dialog-body{overflow:auto;padding:18px 22px 22px}
+.event-dialog-label{margin:0 0 10px;color:#405575;font-size:11px;font-weight:800}
+.event-poster-frame{display:flex;align-items:center;justify-content:center;min-height:150px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#f5f8fc;text-align:center}
+.event-poster-frame img{display:block;width:auto;height:auto;max-width:100%;max-height:65vh;object-fit:contain;border-radius:6px}
+.event-poster-status{margin:0;padding:20px 8px;color:var(--muted);font-size:12px;line-height:1.5}
+.event-poster-frame img[hidden],.event-poster-status[hidden]{display:none}
+.event-poster-actions{display:flex;justify-content:flex-end;margin-top:12px}
+.map-mini-event .details{margin-top:8px}
+@media(max-width:650px){.event-dialog{width:calc(100% - 20px);max-height:calc(100dvh - 20px)}.event-dialog-inner{max-height:calc(100dvh - 20px)}.event-dialog-head{padding:16px 16px 12px}.event-dialog-body{padding:14px 16px 18px}.event-poster-frame img{max-height:62vh}}
+
   </style>
 </head>
 <body>
@@ -102,7 +127,7 @@ const $=id=>document.getElementById(id);
 let events=[],view='list',quickFilter='all',calendarMonth=new Date(YEAR,0,1),selectedCalendarDay='',mapSelection='',mapInstance=null;
 function field(row,...names){for(const name of names){const k=Object.keys(row).find(k=>k.trim().toLowerCase()===name.toLowerCase());if(k!==undefined&&row[k]!==null&&row[k]!==undefined)return String(row[k]).trim();}return '';}
 function dateISO(value){if(!value)return '';const s=String(value).trim();if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);const m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:'';}
-function norm(r){return {id:field(r,'ID_EVENTO','ID Evento'),start:dateISO(field(r,'Fecha_Inicial','Fecha inicio')),end:dateISO(field(r,'Fecha_Final','Fecha fin')),name:field(r,'Nombre del Evento','Nombre_Evento'),city:field(r,'Ciudad'),country:field(r,'País','Pais'),league:field(r,'Liga - Circuito','Liga_Circuito'),dateStatus:field(r,'Estatus_Fecha'),venueStatus:field(r,'Estatus_Sede')};}
+function norm(r){return {id:field(r,'ID_EVENTO','ID Evento'),start:dateISO(field(r,'Fecha_Inicial','Fecha inicio')),end:dateISO(field(r,'Fecha_Final','Fecha fin')),name:field(r,'Nombre del Evento','Nombre_Evento'),city:field(r,'Ciudad'),country:field(r,'País','Pais'),league:field(r,'Liga - Circuito','Liga_Circuito'),dateStatus:field(r,'Estatus_Fecha'),venueStatus:field(r,'Estatus_Sede'),fichaActiva:['true','1','si'].includes(field(r,'FICHA_ACTIVA').toLowerCase()),poster:field(r,'URL_POSTER')};}
 function hasDate(e){return /^\d{4}-\d{2}-\d{2}$/.test(e.start);}
 function endOf(e){return e.end&&e.end>=e.start?e.end:e.start;}
 function inMonth(e,ym){return hasDate(e)&&e.start<=ym+'-31'&&endOf(e)>=ym+'-01';}
@@ -123,6 +148,52 @@ function nextDayISO(s){const [y,m,d]=s.split('-').map(Number),v=new Date(Date.UT
 function googleCalendarURL(e){if(!validDate(e.start))return '';const last=e.end&&e.end>=e.start&&validDate(e.end)?e.end:e.start;const url=new URL('https://calendar.google.com/calendar/render');url.searchParams.set('action','TEMPLATE');url.searchParams.set('text',e.name||'Evento de Point Fighting');url.searchParams.set('dates',e.start.replaceAll('-','')+'/'+nextDayISO(last).replaceAll('-',''));if(e.city||e.country)url.searchParams.set('location',[e.city,e.country].filter(Boolean).join(', '));const parts=['Consulta la hora y la sede directamente con el organizador.'];if(e.dateStatus)parts.push('Estatus de fecha: '+e.dateStatus);parts.push('Calendario Point Fight Club: https://pointfight.com.mx/calendario/');url.searchParams.set('details',parts.join('\n'));return url.toString();}
 async function shareEvent(e,button){const lines=[e.name||'Evento de Point Fighting',e.start?longDate(e.start):'Fecha por confirmar'];if(e.end&&e.end!==e.start&&e.end>=e.start)lines.push('Hasta el '+longDate(e.end));if(e.city||e.country)lines.push([e.city,e.country].filter(Boolean).join(', '));if(e.league)lines.push(e.league);if(e.dateStatus&&/pendiente|por confirmar|tbd|tentativ/i.test(e.dateStatus))lines.push(e.dateStatus);const link='https://pointfight.com.mx/calendario/',message=lines.join(' · ');if(navigator.share){try{await navigator.share({title:e.name||'Point Fight Club',text:message,url:link});return;}catch(err){if(err&&err.name==='AbortError')return;}}try{if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error('clipboard unavailable');await navigator.clipboard.writeText(message+'\n'+link);button.textContent='Copiado ✓';setTimeout(()=>{button.textContent='Compartir';},2500);}catch(_){window.prompt('Copia los datos del evento y compártelos:',message+'\n'+link);}}
 
+
+function posterURL(raw){
+ try{
+  const url=new URL(String(raw||'').trim());
+  if(!['http:','https:'].includes(url.protocol)||url.username||url.password)return null;
+  const original=url.href;
+  if(url.hostname.toLowerCase()==='drive.google.com'){
+   const match=url.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]+)(?:\/|$)/);
+   const id=match?match[1]:(['/open','/uc','/thumbnail'].includes(url.pathname)?url.searchParams.get('id'):'');
+   if(id&&/^[A-Za-z0-9_-]+$/.test(id)){
+    const image=new URL('https://drive.google.com/thumbnail');
+    image.searchParams.set('id',id);image.searchParams.set('sz','w1600');
+    const key=url.searchParams.get('resourcekey');if(key)image.searchParams.set('resourcekey',key);
+    return {original,image:image.href};
+   }
+  }
+  return {original,image:original};
+ }catch(_){return null;}
+}
+function openEventDetails(e){
+ const dialog=el('dialog','event-dialog');dialog.setAttribute('aria-labelledby','eventDialogTitle');
+ const inner=el('div','event-dialog-inner'),head=el('div','event-dialog-head'),copy=el('div','event-dialog-head-copy');
+ const title=el('h2','event-dialog-title',e.name||'Evento de Point Fighting');title.id='eventDialogTitle';
+ const info=[e.start?longDate(e.start):'Fecha por confirmar'];
+ if(e.end&&e.end!==e.start&&e.end>=e.start)info.push('Hasta el '+longDate(e.end));
+ const place=[e.city,e.country].filter(Boolean).join(', ');if(place)info.push(place);
+ copy.append(el('span','event-dialog-kicker','Evento en colaboración'),title,el('p','event-dialog-meta',info.join(' · ')));
+ const close=el('button','event-dialog-close','×');close.type='button';close.setAttribute('aria-label','Cerrar detalles');close.onclick=()=>dialog.close();
+ head.append(copy,close);
+ const body=el('div','event-dialog-body'),frame=el('div','event-poster-frame');
+ body.append(el('p','event-dialog-label','Póster del evento'));const urls=posterURL(e.poster);
+ if(urls){
+  const status=el('p','event-poster-status','Cargando el póster…');status.setAttribute('role','status');frame.append(status);
+  const img=document.createElement('img');img.alt='Póster del evento '+(e.name||'Point Fight Club');img.hidden=true;
+  img.onload=()=>{status.hidden=true;img.hidden=false;};
+  img.onerror=()=>{img.hidden=true;status.hidden=false;status.textContent='El póster no está disponible en este momento.';};
+  img.src=urls.image;frame.append(img);body.append(frame);
+  const actions=el('div','event-poster-actions'),link=el('a','event-action','Abrir póster');link.href=urls.original;link.target='_blank';link.rel='noopener noreferrer';actions.append(link);body.append(actions);
+ }else{frame.append(el('p','event-poster-status','El póster aún no está disponible.'));body.append(frame);}
+ inner.append(head,body);dialog.append(inner);document.body.append(dialog);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ dialog.addEventListener('click',ev=>{if(ev.target===dialog)dialog.close();});
+ dialog.showModal();close.focus();
+}
+function detailsButton(e){const button=el('button','event-action details','Ver detalles');button.type='button';button.setAttribute('aria-label',`Ver detalles de ${e.name||'evento'}`);button.onclick=()=>openEventDetails(e);return button;}
+
 function eventCard(e){
  const item=el('article','event'),dt=el('div','datebox'),body=el('div','event-body');
  if(hasDate(e)){const [y,m,d]=e.start.split('-');dt.append(el('span','date-day',String(Number(d))),el('span','',`${MONTHS[Number(m)-1]?.slice(0,3).toUpperCase()||m} ${y}`));}else dt.append(el('span','date-long','FECHA POR CONFIRMAR'));
@@ -132,7 +203,7 @@ function eventCard(e){
  if(e.dateStatus&&/pendiente|por confirmar|tbd|tentativ/i.test(e.dateStatus))meta.append(el('span','pill tentative',e.dateStatus));body.append(meta);
  const venue=el('div','venue'),venueLabel=el('strong','','Sede: ');venue.append(venueLabel,document.createTextNode(e.venueStatus||'Por confirmar'));body.append(venue);
  if(e.end&&e.end!==e.start&&e.end>=e.start)body.append(el('div','end-date','Hasta el '+longDate(e.end)));
- const actions=el('div','event-actions'),calendarURL=googleCalendarURL(e);if(calendarURL){const add=el('a','event-action','＋ Guardar fecha');add.href=calendarURL;add.target='_blank';add.rel='noopener noreferrer';add.title='Agregar a Google Calendar como evento de día completo; confirma la hora con el organizador';add.setAttribute('aria-label',`Guardar ${e.name||'evento'} en Google Calendar`);actions.append(add);}const share=el('button','event-action share','Compartir');share.type='button';share.title='Compartir los datos del evento y el enlace al calendario general';share.setAttribute('aria-label',`Compartir ${e.name||'evento'}`);share.onclick=()=>shareEvent(e,share);actions.append(share);body.append(actions);
+ const actions=el('div','event-actions');if(e.fichaActiva)actions.append(detailsButton(e));const calendarURL=googleCalendarURL(e);if(calendarURL){const add=el('a','event-action','＋ Guardar fecha');add.href=calendarURL;add.target='_blank';add.rel='noopener noreferrer';add.title='Agregar a Google Calendar como evento de día completo; confirma la hora con el organizador';add.setAttribute('aria-label',`Guardar ${e.name||'evento'} en Google Calendar`);actions.append(add);}const share=el('button','event-action share','Compartir');share.type='button';share.title='Compartir los datos del evento y el enlace al calendario general';share.setAttribute('aria-label',`Compartir ${e.name||'evento'}`);share.onclick=()=>shareEvent(e,share);actions.append(share);body.append(actions);
  item.append(dt,body);return item;
 }
 function addCards(root,data){const list=el('div','events');data.slice().sort(sortEvents).forEach(e=>list.append(eventCard(e)));root.append(list);}
@@ -160,7 +231,7 @@ function renderMap(data){
  const intro=el('p','map-intro','Toca un marcador o elige un país para descubrir sus torneos. Los marcadores señalan una ubicación de referencia del país; no indican la sede exacta.');root.append(intro);
  const layout=el('div','map-layout'),mapBox=el('div','map-box'),map=el('div','map'),side=el('aside','map-sidebar');map.id='eventMap';map.setAttribute('role','region');map.setAttribute('aria-label','Mapa de eventos por país');mapBox.append(map);layout.append(mapBox,side);root.append(layout);
  const selected=groups.find(g=>g.key===mapSelection);
- if(selected){const title=el('h3','');title.append(flag(selected.label),document.createTextNode(' '+selected.label));side.append(title,el('p','',`${selected.events.length} ${selected.events.length===1?'evento encontrado':'eventos encontrados'} con los filtros actuales.`));selected.events.slice().sort(sortEvents).slice(0,6).forEach(e=>{const line=el('div','map-mini-event');line.append(el('strong','',e.name||'Evento sin nombre'),el('span','',[pretty(e.start),e.city||'Ciudad por confirmar'].join(' · ')));side.append(line);});if(selected.events.length>6)side.append(el('p','',`Y ${selected.events.length-6} eventos más.`));
+ if(selected){const title=el('h3','');title.append(flag(selected.label),document.createTextNode(' '+selected.label));side.append(title,el('p','',`${selected.events.length} ${selected.events.length===1?'evento encontrado':'eventos encontrados'} con los filtros actuales.`));selected.events.slice().sort(sortEvents).slice(0,6).forEach(e=>{const line=el('div','map-mini-event');line.append(el('strong','',e.name||'Evento sin nombre'),el('span','',[pretty(e.start),e.city||'Ciudad por confirmar'].join(' · ')));if(e.fichaActiva)line.append(detailsButton(e));side.append(line);});if(selected.events.length>6)side.append(el('p','',`Y ${selected.events.length-6} eventos más.`));
   const actions=el('div','map-actions'),show=el('button','btn primary','Ver listado'),back=el('button','btn','Todos los países');show.type=back.type='button';show.onclick=()=>{$('country').value=selected.key;fillCities();view='list';setView();render();};back.onclick=()=>{mapSelection='';if($('country').value){$('country').value='';fillCities();}render();};actions.append(show,back);side.append(actions);
  }else{side.append(el('h3','','Explora por país'),el('p','','Elige un país para ver sus eventos registrados.'));const list=el('div','country-list');groups.forEach(g=>{const b=el('button','country-button');b.type='button';b.append(flag(g.label),el('span','country-label',g.label),el('span','country-total',String(g.events.length)));b.onclick=()=>{mapSelection=g.key;render();};list.append(b);});side.append(list);}
  const unmapped=groups.filter(g=>!g.info||!g.info.coords);if(unmapped.length){const w=el('div','map-warning',`${unmapped.length} ${unmapped.length===1?'país o ubicación no tiene marcador':'países o ubicaciones no tienen marcador'}. Puedes consultarlos en la lista.`);side.append(w);}
